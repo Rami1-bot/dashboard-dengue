@@ -7,17 +7,18 @@ __pycache__/
 env/
 venv/
 ENV/
-.venv
+.venv/
 
 # Streamlit
 .streamlit/
 *.log
 
 # Datos
-data/raw/*.parquet
-data/raw/*.gpkg
-data/processed/
-*.csv
+# Los datos necesarios para el dashboard SÍ se suben
+# data/raw/*.parquet
+# data/raw/*.gpkg
+# data/processed/
+# *.csv
 
 # IDE
 .vscode/
@@ -31,4 +32,4 @@ Thumbs.db
 
 # Secrets
 .streamlit/secrets.toml
-.env
+.envdata/raw/DISTRITO.gpkg
