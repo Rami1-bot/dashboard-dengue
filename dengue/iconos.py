@@ -119,37 +119,140 @@ def logo(tam: int = 52, clase: str = "logo") -> str:
     return _img(svg, clase, f' width="{tam}" height="{tam}"')
 
 
-def _persona(x: float, y: float, alto: float, color: str, cara: bool = False, tipo: str = "neutro",
-             detalle: str = "#ffffff") -> str:
-    """Muñequito: cabeza redonda y cuerpo redondeado. (x, y) es la esquina superior izquierda de su caja.
-
-    tipo: 'neutro', 'mujer' (vestido), 'hombre', 'mayor' (con bastón) o 'sanitario' (con cruz).
-    """
+def _mini(x: float, y: float, alto: float, color: str) -> str:
+    """Figura mínima (cabeza y cuerpo) para el pictograma de cien. (x, y) es su esquina superior izquierda."""
     e = alto / 40
-    partes = [f'<g transform="translate({x:.1f} {y:.1f}) scale({e:.3f})">']
-    if tipo == "mujer":
-        partes.append(f'<path d="M12 14c-4 0-6 2-7 6L1 36c-.5 2 1 4 3 4h16c2 0 3.500-2 3-4l-4-16c-1-4-3-6-7-6Z" fill="{color}"/>')
+    return (f'<g transform="translate({x:.1f} {y:.1f}) scale({e:.3f})">'
+            f'<path d="M4 22a8 8 0 0 1 16 0v14a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4Z" fill="{color}"/>'
+            f'<circle cx="12" cy="7" r="6" fill="{color}"/></g>')
+
+
+# Movimiento de los personajes. Va dentro de cada SVG y se apaga si el sistema pide menos animación.
+_MOVIMIENTO = """<style>
+.sup{animation:bot 2.8s ease-in-out infinite}
+.ojo{transform-box:fill-box;transform-origin:center;animation:par 4.2s infinite}
+.saludo{transform-box:fill-box;transform-origin:0% 100%;animation:sal 1.3s ease-in-out infinite}
+.ala{transform-box:fill-box;transform-origin:center;animation:ale .22s ease-in-out infinite alternate}
+.vuelo{animation:vue 3.4s ease-in-out infinite}
+.brillo{animation:bri 2.4s ease-in-out infinite}
+@keyframes bot{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.8px)}}
+@keyframes par{0%,91%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
+@keyframes sal{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(13deg)}}
+@keyframes ale{from{transform:scaleY(1)}to{transform:scaleY(.62)}}
+@keyframes vue{0%,100%{transform:translate(0,0)}50%{transform:translate(-3px,-5px)}}
+@keyframes bri{0%,100%{opacity:.35}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>"""
+
+# Proporciones por tipo: radio de la cabeza, alto del torso y de las piernas, y peinado.
+_TIPOS = {
+    "nino":        {"r": 14.0, "torso": 23, "piernas": 13, "pelo": "corto"},
+    "adolescente": {"r": 13.2, "torso": 27, "piernas": 19, "pelo": "cola"},
+    "joven":       {"r": 12.6, "torso": 30, "piernas": 23, "pelo": "corto"},
+    "adulto":      {"r": 12.4, "torso": 32, "piernas": 25, "pelo": "largo"},
+    "mayor":       {"r": 12.4, "torso": 30, "piernas": 22, "pelo": "cana"},
+    "mujer":       {"r": 12.4, "torso": 32, "piernas": 25, "pelo": "largo"},
+    "hombre":      {"r": 12.4, "torso": 32, "piernas": 25, "pelo": "corto"},
+    "sanitario":   {"r": 12.6, "torso": 32, "piernas": 24, "pelo": "mono"},
+}
+PIELES = ["#f3c9a5", "#dba678", "#c08a5c"]
+_TINTA_CARA = "#1f2a44"
+
+
+def _personaje(tipo: str, ropa: str, piel: str = PIELES[0], pelo: str = "#2b2230", saluda: bool = False,
+               retraso: float = 0.0, extra: str = "", detalle: str = "#1d6fe0") -> tuple[str, float]:
+    """Personaje de cuerpo entero, de frente, en una caja de 64 de ancho. Devuelve (svg interior, alto)."""
+    f = _TIPOS[tipo]
+    r, cx = f["r"], 32.0
+    cy = r + 5
+    y0 = cy + r + 1                    # hombros
+    y1 = y0 + f["torso"]               # cadera
+    y2 = y1 + f["piernas"]             # tobillos
+    alto = y2 + 9
+    d = f"animation-delay:{retraso:.2f}s"
+    vestido = tipo == "mujer"
+    bata = tipo == "sanitario"
+    pantalon = "#23406e" if not bata else "#5b7db8"
+    if f["pelo"] == "cana":
+        pelo = "#c7ced9"
+
+    piernas = "".join(
+        f'<rect x="{x}" y="{y1 - 4:.1f}" width="6.4" height="{f["piernas"] + 4:.1f}" rx="3" fill="{piel if vestido else pantalon}"/>'
+        f'<rect x="{x - 1.4}" y="{y2 - 1.5:.1f}" width="{9.2}" height="5.4" rx="2.7" fill="#14233f"/>'
+        for x in (24.0, 33.6))
+    sombra = f'<ellipse cx="32" cy="{alto - 2.6:.1f}" rx="17" ry="2.6" fill="#0f1f3d" opacity=".13"/>'
+
+    # Cabello por detrás de la cabeza
+    atras = ""
+    if f["pelo"] == "largo":
+        atras = f'<rect x="{cx - r - 2.2:.1f}" y="{cy - r - 1.5:.1f}" width="{2 * r + 4.4:.1f}" height="{2 * r + 11:.1f}" rx="{r:.1f}" fill="{pelo}"/>'
+    elif f["pelo"] == "cola":
+        atras = (f'<ellipse cx="{cx + r + 1.5:.1f}" cy="{cy + 3:.1f}" rx="4.2" ry="8.5" transform="rotate(-18 {cx + r + 1.5:.1f} {cy + 3:.1f})" fill="{pelo}"/>')
+    elif f["pelo"] == "mono":
+        atras = f'<circle cx="{cx}" cy="{cy - r - 1.5:.1f}" r="5.2" fill="{pelo}"/>'
+
+    # Torso
+    if vestido:
+        torso = (f'<path d="M{cx - 9} {y0 + 3:.1f}Q{cx - 10} {y0:.1f} {cx - 5} {y0:.1f}H{cx + 5}Q{cx + 10} {y0:.1f} {cx + 9} {y0 + 3:.1f}'
+                 f'L{cx + 15.5} {y1 + 7:.1f}Q{cx + 16} {y1 + 10:.1f} {cx + 13} {y1 + 10:.1f}H{cx - 13}Q{cx - 16} {y1 + 10:.1f} {cx - 15.5} {y1 + 7:.1f}Z" fill="{ropa}"/>'
+                 f'<path d="M{cx - 9.6} {y0 + 15:.1f}H{cx + 9.6}" stroke="#ffffff" stroke-opacity=".55" stroke-width="2.2" stroke-linecap="round"/>')
     else:
-        partes.append(f'<path d="M4 22a8 8 0 0 1 16 0v14a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4Z" fill="{color}"/>')
-    partes.append(f'<circle cx="12" cy="7" r="6" fill="{color}"/>')
+        torso = f'<rect x="{cx - 12}" y="{y0:.1f}" width="24" height="{f["torso"] + 1:.1f}" rx="9" fill="{ropa}"/>'
+        if bata:
+            torso += (f'<path d="M{cx} {y0 + 2:.1f}V{y1 + 1:.1f}" stroke="#cfdcee" stroke-width="1.4"/>'
+                      f'<path d="M{cx - 5} {y0:.1f}L{cx} {y0 + 8:.1f}L{cx + 5} {y0:.1f}" fill="#9fc4f2"/>'
+                      f'<path d="M{cx + 6} {y0 + 12:.1f}v6.4M{cx + 2.8} {y0 + 15.2:.1f}h6.4" stroke="{detalle}" stroke-width="2.4" stroke-linecap="round"/>')
+        else:
+            torso += f'<path d="M{cx - 4.5} {y0:.1f}Q{cx} {y0 + 5.5:.1f} {cx + 4.5} {y0:.1f}Z" fill="{piel}"/>'
+
+    # Brazos: el izquierdo cae; el derecho cae o saluda
+    manga = f'stroke="{ropa}" stroke-width="6.6" stroke-linecap="round" fill="none"'
+    brazo_izq = (f'<path d="M{cx - 10.5} {y0 + 6:.1f}L{cx - 16} {y0 + 22:.1f}" {manga}/>'
+                 f'<circle cx="{cx - 16.4}" cy="{y0 + 24.4:.1f}" r="3.3" fill="{piel}"/>')
+    if saluda or extra:
+        brazo_der = (f'<g class="{"saludo" if saluda else ""}" style="{d}"><path d="M{cx + 10.5} {y0 + 6:.1f}L{cx + 19} {y0 - 8:.1f}" {manga}/>'
+                     f'<circle cx="{cx + 20.2}" cy="{y0 - 10.6:.1f}" r="3.4" fill="{piel}"/></g>')
+    else:
+        brazo_der = (f'<path d="M{cx + 10.5} {y0 + 6:.1f}L{cx + 16} {y0 + 22:.1f}" {manga}/>'
+                     f'<circle cx="{cx + 16.4}" cy="{y0 + 24.4:.1f}" r="3.3" fill="{piel}"/>')
+    baston = ""
     if tipo == "mayor":
-        partes.append(f'<path d="M23 24v15" stroke="{color}" stroke-width="2" stroke-linecap="round"/>'
-                      f'<path d="M23 24c0-2 3-2 3 0" fill="none" stroke="{color}" stroke-width="2" stroke-linecap="round"/>')
-    if tipo == "sanitario":
-        partes.append(f'<path d="M12 24v8M8 28h8" stroke="{detalle}" stroke-width="2.4" stroke-linecap="round"/>')
-    if cara:
-        partes.append(f'<circle cx="9.800" cy="6.400" r=".900" fill="{detalle}"/><circle cx="14.200" cy="6.400" r=".900" fill="{detalle}"/>'
-                      f'<path d="M9.600 9.200q2.400 2 4.800 0" fill="none" stroke="{detalle}" stroke-width=".900" stroke-linecap="round"/>')
-    partes.append("</g>")
-    return "".join(partes).replace(".500", ".5").replace(".800", ".8").replace(".400", ".4").replace(".200", ".2") \
-        .replace(".900", ".9").replace(".600", ".6")
+        baston = (f'<path d="M{cx - 19} {y2 + 4:.1f}V{y0 + 24:.1f}q0-4 3.4-4" stroke="#8a6a48" stroke-width="2.4" '
+                  f'stroke-linecap="round" fill="none"/>')
+
+    cuello = f'<rect x="{cx - 3.4}" y="{cy + r - 4:.1f}" width="6.8" height="8" rx="3" fill="{piel}"/>'
+    cabeza = (f'<circle cx="{cx - r + 0.4:.1f}" cy="{cy + 1.5:.1f}" r="2.3" fill="{piel}"/><circle cx="{cx + r - 0.4:.1f}" cy="{cy + 1.5:.1f}" r="2.3" fill="{piel}"/>'
+              f'<circle cx="{cx}" cy="{cy:.1f}" r="{r}" fill="{piel}"/>')
+    # Flequillo por delante
+    if f["pelo"] in ("largo", "cola", "mono"):
+        frente = (f'<path d="M{cx - r - 0.6:.1f} {cy - 1:.1f}C{cx - r - 1:.1f} {cy - r * 1.42:.1f} {cx + r + 1:.1f} {cy - r * 1.42:.1f} {cx + r + 0.6:.1f} {cy - 1:.1f}'
+                  f'C{cx + r * 0.55:.1f} {cy - r * 0.42:.1f} {cx + r * 0.1:.1f} {cy - r * 0.78:.1f} {cx - r * 0.2:.1f} {cy - r * 0.86:.1f}'
+                  f'C{cx - r * 0.5:.1f} {cy - r * 0.5:.1f} {cx - r * 0.85:.1f} {cy - r * 0.3:.1f} {cx - r - 0.6:.1f} {cy - 1:.1f}Z" fill="{pelo}"/>')
+    else:
+        frente = (f'<path d="M{cx - r - 0.4:.1f} {cy - 2.5:.1f}C{cx - r - 1:.1f} {cy - r * 1.4:.1f} {cx + r + 1:.1f} {cy - r * 1.4:.1f} {cx + r + 0.4:.1f} {cy - 2.5:.1f}'
+                  f'C{cx + r * 0.7:.1f} {cy - r * 0.62:.1f} {cx - r * 0.7:.1f} {cy - r * 0.62:.1f} {cx - r - 0.4:.1f} {cy - 2.5:.1f}Z" fill="{pelo}"/>')
+        if tipo == "nino":
+            frente += f'<path d="M{cx - 2} {cy - r - 0.5:.1f}q2-5 5-3.4" stroke="{pelo}" stroke-width="2.6" stroke-linecap="round" fill="none"/>'
+    ojos = "".join(f'<ellipse class="ojo" style="{d}" cx="{cx + s * 4.7:.1f}" cy="{cy + 1.6:.1f}" rx="1.55" ry="2" fill="{_TINTA_CARA}"/>'
+                   for s in (-1, 1))
+    cara = (ojos + f'<circle cx="{cx - 7.6:.1f}" cy="{cy + 5.6:.1f}" r="2.3" fill="#ef7f86" opacity=".42"/>'
+            f'<circle cx="{cx + 7.6:.1f}" cy="{cy + 5.6:.1f}" r="2.3" fill="#ef7f86" opacity=".42"/>'
+            f'<path d="M{cx - 3.8:.1f} {cy + 5.8:.1f}q3.8 3.8 7.6 0" stroke="{_TINTA_CARA}" stroke-width="1.5" stroke-linecap="round" fill="none"/>')
+    if tipo == "mayor":
+        cara += (f'<g fill="none" stroke="#4a628a" stroke-width="1.2"><circle cx="{cx - 4.7:.1f}" cy="{cy + 1.6:.1f}" r="3.9"/>'
+                 f'<circle cx="{cx + 4.7:.1f}" cy="{cy + 1.6:.1f}" r="3.9"/><path d="M{cx - 0.8:.1f} {cy + 1.6:.1f}h1.6"/></g>')
+
+    cuerpo = (f'{sombra}{baston}{piernas}<g class="sup" style="{d}">{atras}{brazo_izq}{torso}{brazo_der}{cuello}{cabeza}'
+              f'{frente}{cara}{extra}</g>')
+    return cuerpo, alto
 
 
-def figura_persona(color: str, alto: int = 64, tipo: str = "neutro", clase: str = "persona") -> str:
-    """Un muñequito suelto, con cara."""
-    ancho = alto * 28 / 40
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ancho:.0f} {alto}">'
-           f'{_persona(0, 0, alto, color, cara=True, tipo=tipo)}</svg>')
+def figura_persona(color: str, alto: int = 64, tipo: str = "adulto", clase: str = "persona", saluda: bool = False,
+                   orden: int = 0) -> str:
+    """Un personaje suelto y animado. `orden` desfasa el movimiento y alterna el tono de piel."""
+    cuerpo, h = _personaje(tipo, color, piel=PIELES[orden % len(PIELES)], pelo=("#2b2230", "#4a2f20")[orden % 2],
+                           saluda=saluda, retraso=-0.45 * orden)
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -14 68 {h + 14:.1f}">{_MOVIMIENTO}{cuerpo}</svg>'
     return _img(svg, clase, f' height="{alto}"')
 
 
@@ -166,23 +269,42 @@ def cien_figuras(partes: list[tuple[str, float, str]], columnas: int = 20, clase
     colores = [c for (_, _, c), k in zip(partes, cuenta) for _ in range(k)]
     paso_x, paso_y, alto = 16, 26, 22
     filas = -(-len(colores) // columnas)
-    cuerpos = "".join(_persona(2 + (i % columnas) * paso_x, 2 + (i // columnas) * paso_y, alto, c)
+    cuerpos = "".join(_mini(2 + (i % columnas) * paso_x, 2 + (i // columnas) * paso_y, alto, c)
                       for i, c in enumerate(colores))
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {columnas * paso_x + 2} {filas * paso_y + 2}">'
            f'{cuerpos}</svg>')
     return _img(svg, clase), cuenta
 
 
+def _zancudo_vivo(cx: float, cy: float, escala: float, cuerpo: str, alas: str, rayas: str) -> str:
+    """El zancudo de la escena: flota y mueve las alas."""
+    return f'''<g class="vuelo"><g transform="translate({cx} {cy}) scale({escala}) translate(-32 -30)">
+  <g transform="rotate(-34 21 29)"><ellipse class="ala" cx="21" cy="29" rx="13" ry="5.6" fill="{alas}"/></g>
+  <g transform="rotate(34 43 29)"><ellipse class="ala" cx="43" cy="29" rx="13" ry="5.6" fill="{alas}"/></g>
+  <g fill="none" stroke="{cuerpo}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M30 26 19 18l-6 2M34 26l11-8 6 2M30 31 17 39l-3 9M34 31l13 8 3 9M30 29H16M34 29h14"/>
+    <path d="M32 15V6" stroke-width="2.2"/><path d="M30.6 16.2Q27 11 24.5 9.5M33.4 16.2Q37 11 39.5 9.5" stroke-width="1.5"/>
+  </g>
+  <rect x="28.4" y="30" width="7.2" height="23" rx="3.6" fill="{cuerpo}"/>
+  <path d="M28.8 36.5h6.4M28.8 41.5h6.4M28.8 46.5h6.4" stroke="{rayas}" stroke-width="1.7"/>
+  <circle cx="32" cy="27" r="5.6" fill="{cuerpo}"/><circle cx="32" cy="18.6" r="3.7" fill="{cuerpo}"/>
+</g></g>'''
+
+
 def escena(clase: str = "hero-figura") -> str:
-    """Escena de la cabecera: personal de salud con lupa frente a un zancudo."""
-    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 170" fill="none">
-  <circle cx="176" cy="72" r="62" fill="#ffffff" fill-opacity=".07"/>
-  <circle cx="176" cy="72" r="44" fill="#ffffff" fill-opacity=".08"/>
-  {_zancudo(176, 72, 1.55, "#ffffff", "#8ec5ff", "#1d6fe0")}
-  <circle cx="118" cy="92" r="22" stroke="#ffffff" stroke-width="5" fill="#bfdcff" fill-opacity=".22"/>
-  <path d="M101 108 84 126" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
-  {_persona(22, 52, 112, "#ffffff", cara=True, tipo="sanitario", detalle="#1d6fe0")}
-  <path d="M74 122 86 128" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
-  <path d="M40 16h6M43 13v6M214 140h6M217 137v6M228 28h4M230 26v4" stroke="#8ec5ff" stroke-width="2" stroke-linecap="round"/>
+    """Escena de la cabecera: personal de salud que observa un zancudo con una lupa. Todo se mueve un poco."""
+    # La lupa va en la mano levantada (coordenadas del personaje) y sube y baja con él.
+    lupa = ('<path d="M54 26.5 63 20" stroke="#ffffff" stroke-width="4.6" stroke-linecap="round"/>'
+            '<circle cx="77" cy="10" r="17" fill="#bfdcff" fill-opacity=".2" stroke="#ffffff" stroke-width="4"/>'
+            '<path d="M67 4q4-6 11-6" stroke="#ffffff" stroke-opacity=".7" stroke-width="2" stroke-linecap="round" fill="none"/>')
+    cuerpo, h = _personaje("sanitario", "#ffffff", piel=PIELES[1], pelo="#2b2230", extra=lupa)
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 170" fill="none">{_MOVIMIENTO}
+  <circle cx="186" cy="66" r="60" fill="#ffffff" fill-opacity=".07"/>
+  <circle cx="186" cy="66" r="42" fill="#ffffff" fill-opacity=".08"/>
+  {_zancudo_vivo(186, 66, 1.5, "#ffffff", "#8ec5ff", "#1d6fe0")}
+  <g transform="translate(26 {168 - h * 1.36:.1f}) scale(1.36)">{cuerpo}</g>
+  <g stroke="#8ec5ff" stroke-width="2" stroke-linecap="round">
+    <path class="brillo" d="M12 22h6M15 19v6"/><path class="brillo" style="animation-delay:-.8s" d="M226 146h6M229 143v6"/>
+    <path class="brillo" style="animation-delay:-1.5s" d="M238 20h4M240 18v4"/></g>
 </svg>'''
     return _img(svg, clase)

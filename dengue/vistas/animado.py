@@ -30,17 +30,30 @@ def mostrar() -> None:
     por_semana = semanal.sum(axis=1)
     pico = int(por_semana.idxmax())
     extension = (semanal > 0).sum(axis=1)
+    donde = f" en {ui.ambito(ambito)}" if f.cod_dep else ""
     ui.encabezado("Mapa animado",
-                  f"El pico de {f.ano} llegó en la *semana {pico}*: *{n(por_semana.max())} casos* en "
+                  f"El pico de {f.ano}{donde} llegó en la *semana {pico}*: *{n(por_semana.max())} casos* en "
                   f"{int(extension[pico])} {territorios}.",
                   hechos=[f"Semana pico: SE {pico} con {n(por_semana.max())} casos",
                           f"Hasta {int(extension.max())} {territorios} con casos a la vez",
                           f"{n(por_semana.sum())} casos en {len(por_semana)} semanas",
                           f"{int((por_semana > 0).sum())} semanas con al menos un caso"])
 
+    if f.cod_prov:
+        ui.aviso(f"El mapa animado no baja a distritos: se muestra {ui.ambito(ambito)} completo, por provincias.")
+
     izquierda, derecha = st.columns([3, 2], gap="medium")
     with izquierda, ui.tarjeta("animacion"):
-        ui.seccion("Película del año", f"{f.ano}, semana a semana",
+        if st.session_state.get("anim_modo") == MODOS[1]:
+            mitad = int((por_semana.cumsum() >= por_semana.sum() / 2).idxmax())
+            pelicula = (f"La mitad de los {n(por_semana.sum())} casos de {f.ano}{donde} ya se había notificado en la "
+                        f"semana {mitad}")
+        elif desde < pico < hasta:
+            pelicula = (f"{f.ano}{donde}: de {n(por_semana[desde])} casos en la semana {desde} al pico de "
+                        f"{n(por_semana.max())} en la {pico}, y {n(por_semana[hasta])} en la {hasta}")
+        else:
+            pelicula = f"{f.ano}{donde}: la semana {pico} fue la de más casos, con {n(por_semana.max())}"
+        ui.seccion("Película del año", pelicula,
                    "«Reproducir» avanza una semana por cuadro; la barra permite ir a cualquier semana.", "pelicula")
         with ui.controles("animacion"):
             a, b = st.columns([3, 2])
@@ -69,7 +82,18 @@ def mostrar() -> None:
                                       territorios.capitalize(), unidad=f"{territorios} con casos"))
             ui.ver_datos(tabla_ver, f"mapa_animado_{f.ano}")
         with ui.tarjeta("lectura"):
-            ui.seccion("Cómo leerlo", "Un color significa lo mismo en cualquier semana y año", figura_="lectura")
+            cortes_sem, etiquetas_sem = config.CLASES["semanal"]
+            en_pico = semanal.loc[pico]
+            lectura = "Un color significa lo mismo en cualquier semana y año"
+            for i in reversed(range(len(cortes_sem))):
+                tope = cortes_sem[i + 1] if i + 1 < len(cortes_sem) else float("inf")
+                k = int(((en_pico >= cortes_sem[i]) & (en_pico < tope)).sum())
+                if k:
+                    color = ("verde", "amarillo", "naranja", "rojo")[i]
+                    quien = (f"1 {territorios[:-1]} estaba" if k == 1 else f"{k} {territorios} estaban")
+                    lectura = f"En la semana pico ({pico}), {quien} en {color}: {etiquetas_sem[i]} casos"
+                    break
+            ui.seccion("Cómo leerlo", lectura, "El color indica cuántos casos hubo en la semana.", "lectura")
             st.markdown(
                 "- Semáforo: verde, pocos casos; amarillo y naranja, más; rojo, muchos. Gris, sin casos.\n"
                 "- Las clases de color son fijas, así que las semanas y los años se pueden comparar.\n"

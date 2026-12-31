@@ -108,7 +108,7 @@
 .pj .persona { display: block; margin: 0 auto 0.35rem; }
 .pj-valor { font-size: 1.25rem; font-weight: 700; color: #0a1f44; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .pj-nombre { font-size: 0.8rem; color: #4a628a; }
-.pj-top .pj-valor { color: #1d6fe0; }
+.pj-top .pj-valor { color: #0e7f8f; }
 
 /* ---- Diagrama del proceso de datos */
 .flujo { display: flex; align-items: stretch; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.4rem; }

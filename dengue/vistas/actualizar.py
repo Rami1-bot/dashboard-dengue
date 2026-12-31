@@ -70,7 +70,12 @@ def _estado_actual() -> None:
 
 
 def _subir() -> None:
-    ui.seccion("Opción 1", "Subir el archivo", "Para cuando el CSV ya se descargó de la fuente.", "descarga")
+    if datos.hay_datos():
+        v = datos.validacion()
+        titulo = f"Subir un archivo posterior a la semana {v['ultima_semana']} de {v['ultimo_ano']}"
+    else:
+        titulo = "Subir el primer archivo"
+    ui.seccion("Opción 1", titulo, "Para cuando el CSV ya se descargó de la fuente.", "descarga")
     st.markdown(f"1. Descargar el CSV desde la [página de la fuente]({config.FUENTE_URL}).\n"
                 "2. Arrastrarlo aquí, sin modificarlo.\n"
                 "3. Pulsar «Validar y publicar».")
@@ -80,8 +85,13 @@ def _subir() -> None:
 
 
 def _descargar() -> None:
-    ui.seccion("Opción 2", "Descargar de la fuente", "El tablero baja el archivo desde datosabiertos.gob.pe.",
-               "actualizar")
+    if datos.hay_datos() and ui.semanas_de_antiguedad() > config.SEMANAS_AVISO:
+        titulo = f"Descargar de la fuente: los datos tienen {ui.semanas_de_antiguedad()} semanas de antigüedad"
+    elif datos.hay_datos():
+        titulo = "Descargar de la fuente: los datos están al día"
+    else:
+        titulo = "Descargar de la fuente"
+    ui.seccion("Opción 2", titulo, "El tablero baja el archivo desde datosabiertos.gob.pe.", "actualizar")
     st.markdown("El enlace cambia cuando la fuente publica un archivo con otro nombre. Se puede corregir aquí "
                 "o dejarlo fijo en `dengue/config.py`.")
     url = st.text_input("Enlace directo al CSV", value=config.URL_CSV)
@@ -150,7 +160,10 @@ def mostrar() -> None:
         _descargar()
 
     with ui.tarjeta("como"):
-        ui.seccion("Qué pasa al cargar", "El archivo se valida antes de publicarse",
+        iguales = v["filas_bronze"] == v["filas_silver"] == v["casos_en_gold"]
+        ui.seccion("Qué pasa al cargar",
+                   f"La carga vigente pasó los controles: {n(v['filas_bronze'])} casos en las tres capas" if iguales
+                   else "La carga vigente tiene diferencias entre capas: conviene volver a cargar",
                    "Si falla un control, no se publica nada y los datos anteriores quedan intactos.", "validacion")
         ui.flujo([("descarga", "1. Recibir", "CSV de la fuente", "Subido o descargado; no se modifica."),
                   ("filtro", "2. Validar", "Columnas y códigos", "Semanas, ubigeos, diagnósticos y filas."),

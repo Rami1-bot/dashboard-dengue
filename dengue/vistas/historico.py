@@ -58,8 +58,10 @@ def mostrar() -> None:
         ui.encabezado("Histórico", titular, hechos=hechos)
 
     with ui.tarjeta("controles_hist"):
-        ui.seccion("Explorar", "Qué se quiere ver", "Estos selectores cambian todos los gráficos de la página.",
-                   "filtro")
+        total_h = int(anual["casos"].sum())
+        ui.seccion("Explorar", f"{n(total_h)} {frase} entre {rango[0]} y {rango[1]} en {ui.ambito(f)}" if total_h
+                   else f"Sin {frase} entre {rango[0]} y {rango[1]} en {ui.ambito(f)}",
+                   "Estos selectores cambian todos los gráficos de la página.", "filtro")
         a, b = st.columns([3, 2], gap="medium")
         a.slider("Periodo", primero, ultimo, (primero, ultimo), key="hist_anos")
         b.segmented_control("Medida", list(MEDIDAS), default="Casos", key="hist_medida")
@@ -72,9 +74,11 @@ def mostrar() -> None:
         return
 
     with ui.tarjeta("serie"):
-        ui.seccion("Serie completa", f"{frase.capitalize()} por semana, {rango[0]} a {rango[1]}",
-                   f"Resaltado, {f.ano}.", "tendencia")
         serie = df.groupby(["fecha_semana", "ano", "semana"], as_index=False)["casos"].sum()
+        tope = serie.loc[serie["casos"].idxmax()]
+        ui.seccion("Serie completa", f"La semana con más {frase} fue la {int(tope['semana'])} de {int(tope['ano'])}: "
+                                     f"{n(tope['casos'])}",
+                   f"{frase.capitalize()} por semana, {rango[0]} a {rango[1]}. Resaltado, {f.ano}.", "tendencia")
         ui.figura(graficos.serie_historica(serie, f.ano, color))
 
     izquierda, derecha = st.columns(2, gap="medium")
@@ -97,8 +101,12 @@ def mostrar() -> None:
         if del_ano and previo:
             titulo = (f"{f.ano} cerró con {n(abs(del_ano - previo))} {frase} "
                       f"{'más' if del_ano > previo else 'menos'} que {f.ano - 1}")
+        elif del_ano:
+            acum = df[df["ano"] == f.ano].groupby("semana")["casos"].sum().sort_index().cumsum()
+            mitad = int((acum >= del_ano / 2).idxmax())
+            titulo = f"{f.ano} acumuló {n(del_ano)} {frase}; la mitad, hasta la semana {mitad}"
         else:
-            titulo = f"{frase.capitalize()} acumulados a lo largo del año"
+            titulo = f"{f.ano} no acumuló {frase} en {ui.ambito(f)}"
         ui.seccion("Acumulado", titulo, f"Resaltados: {lista(resaltados)}.", "acumulado")
         ui.figura(graficos.acumulado(df, resaltados, frase))
     with derecha, ui.tarjeta("variacion"):
@@ -108,7 +116,13 @@ def mostrar() -> None:
             v = float(del_ano_var.iloc[0])
             titulo = f"{f.ano}: {abs(v):,.0f} % {'más' if v > 0 else 'menos'} {frase} que el año anterior"
         else:
-            titulo = "Cambio de cada año frente al anterior"
+            validos = cambios[cambios["var"].notna() & (cambios["var"].abs() != float("inf"))]
+            if len(validos):
+                salto = validos.loc[validos["var"].idxmax()]
+                titulo = (f"Sin año previo para comparar {f.ano}; el mayor salto fue en {int(salto['ano'])}: "
+                          f"+{salto['var']:,.0f} %")
+            else:
+                titulo = f"Sin años consecutivos con {frase} para comparar"
         ui.seccion("Variación interanual", titulo, "En rojo, los años en que subieron; en azul, los que bajaron.",
                    "variacion")
         ui.figura(graficos.variacion_anual(anual, f.ano))

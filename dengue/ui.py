@@ -182,7 +182,7 @@ def personajes(grupos: list[list[dict]]) -> None:
     for grupo in grupos:
         figuras = "".join(
             f'<div class="pj{" pj-top" if p.get("destacado") else ""}">'
-            f'{figura_persona(p["color"], p.get("alto", 64), p.get("tipo", "neutro"))}'
+            f'{figura_persona(p["color"], p.get("alto", 64), p.get("tipo", "adulto"), saluda=bool(p.get("destacado")), orden=p.get("orden", 0))}'
             f'<div class="pj-valor">{html.escape(p["valor"])}</div>'
             f'<div class="pj-nombre">{html.escape(p["nombre"])}</div></div>' for p in grupo)
         bloques.append(f'<div class="pj-grupo">{figuras}</div>')

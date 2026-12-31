@@ -33,8 +33,8 @@ SEMANAS_AVISO = 8           # antigüedad de los datos a partir de la cual se av
 AZUL = "#1d6fe0"            # el año o la serie que se está leyendo
 AZUL_OSCURO = "#0e3d7e"     # línea principal y primera categoría
 AZUL_CLARO = "#5aa9f5"      # el año previo
-CATEGORIA_1 = "#1757ac"     # par de categorías validado para daltonismo (mujeres / hombres)
-CATEGORIA_2 = "#f47230"
+CATEGORIA_1 = "#e8619f"     # mujeres, rosa · hombres, azul (par validado para daltonismo)
+CATEGORIA_2 = "#1757ac"
 
 # Un color por tema, el mismo en tarjetas, mapas y gráficos.
 COLOR_TEMA = {

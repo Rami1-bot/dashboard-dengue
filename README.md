@@ -41,7 +41,7 @@ El mapa se colorea semana a semana, como una película, y se arma con los datos 
 | **Situación** | ¿Cuántos casos hay, están por encima de lo esperado y dónde? | Indicadores con mini-curva, canal endémico con semáforo semanal, mapa, ranking, formas clínicas con 100 figuras y detalle por territorio. |
 | **Mapa animado** | ¿Cómo avanzó el año semana a semana? | Película del año, por semana o acumulada, y extensión territorial. |
 | **Histórico** | ¿Cómo se compara este año con los anteriores? | Serie completa, año por año, temporadas, acumulado, variación interanual y mapa de calor. |
-| **Perfil de los casos** | ¿Quiénes enferman y con qué gravedad? | Personajes por etapa de vida y sexo, pirámide de edad y gravedad por etapa. |
+| **Perfil de los casos** | ¿Quiénes enferman y con qué gravedad? | Personajes animados por etapa de vida y sexo, pirámide de edad y gravedad por etapa. |
 | **Actualizar datos** | ¿Qué tan recientes son los datos y cómo se cargan otros? | Estado, subida de archivo, descarga de la fuente e historial de versiones. |
 | **Datos y método** | ¿De dónde salen las cifras y cómo se validan? | Proceso de datos, comparación con el CDC, método, límites y descargas. |
 
@@ -71,7 +71,7 @@ El mapa se colorea semana a semana, como una película, y se arma con los datos 
 
 ## Todo cambia con los selectores
 
-Los filtros de la barra lateral valen para todas las páginas. Cada sección tiene además sus propios selectores. Los titulares, las cifras, la cinta de datos de la cabecera y los gráficos se recalculan con cada cambio.
+Los filtros de la barra lateral valen para todas las páginas. Cada sección tiene además sus propios selectores. Ningún título es fijo: los titulares de página y de cada sección, las cifras, la cinta de datos de la cabecera y los gráficos se recalculan con cada cambio y dicen qué muestran los datos elegidos.
 
 | Dónde | Selector | Qué cambia |
 |---|---|---|
@@ -183,6 +183,7 @@ Si los totales dejan de coincidir con los del CDC, el proceso avisa pero publica
 ![Colores del tablero](docs/paleta.png)
 
 - La interfaz usa azules. Cada tema tiene un color propio que se repite en su tarjeta, su mini-curva y sus gráficos.
+- En la pirámide y en los personajes, las mujeres van en rosa y los hombres en azul.
 - Los mapas usan un semáforo: verde, pocos casos; amarillo y naranja, más; rojo, muchos. Los cuatro tonos se comprobaron par a par para que se distingan también con daltonismo rojo-verde. La leyenda repite el rango de cada color y el valor exacto aparece al pasar el cursor.
 
 ## Estructura

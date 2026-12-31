@@ -14,7 +14,8 @@ def _estado() -> None:
     v = datos.validacion()
     b = v["bronze"]
     procesado = dt.datetime.fromisoformat(b["procesado_el"]).strftime("%d/%m/%Y %H:%M")
-    ui.seccion("Trazabilidad", "Estado de los datos", figura_="datos")
+    ui.seccion("Trazabilidad", f"Datos de {v['primer_ano']} a la semana {v['ultima_semana']} de {v['ultimo_ano']}, "
+                               f"cargados el {procesado.split()[0]}", figura_="datos")
     st.markdown(
         f"- **Fuente:** [{config.FUENTE_NOMBRE}]({config.FUENTE_URL})\n"
         f"- **Licencia:** {config.LICENCIA}\n"
@@ -43,7 +44,8 @@ def _validacion() -> None:
 
 
 def _metodo() -> None:
-    ui.seccion("Método", "Cómo se calculan los indicadores", figura_="metodo")
+    ui.seccion("Método", f"Canal endémico con {config.ANOS_CANAL} años de referencia y variación frente al año previo",
+               "Cómo se calculan los indicadores.", "metodo")
     st.markdown(f"""
 - **Caso.** Cada fila del archivo es un caso notificado al sistema de vigilancia, confirmado o probable. No se eliminan duplicados: dos filas iguales son dos personas.
 - **Lugar.** Corresponde al lugar probable de infección, no al de atención. Se usa el código de ubigeo del INEI.
@@ -56,7 +58,10 @@ def _metodo() -> None:
 
 
 def _limites() -> None:
-    ui.seccion("Límites", "Qué no dicen estos datos", figura_="limites")
+    vl = datos.validacion()
+    ui.seccion("Límites", f"{n(vl['localidad_sin_dato'])} casos sin localidad y {n(vl['edades_sin_dato_o_imposibles'])} "
+                          f"con edad imposible, entre {n(vl['filas_bronze'])}",
+               "Qué no dicen estos datos.", "limites")
     tasas = ("" if datos.poblacion() is not None else
              "- **No hay tasas de incidencia.** Los mapas muestran casos, que dependen del tamaño de la población. "
              "Para ver tasas hay que agregar la población por departamento (ver README).\n")
@@ -70,7 +75,9 @@ def _limites() -> None:
 
 
 def _descargas() -> None:
-    ui.seccion("Descargas", "Tablas listas para reutilizar", figura_="descarga")
+    vd = datos.validacion()
+    ui.seccion("Descargas", f"3 tablas con los {n(vd['casos_en_gold'])} casos, listas para reutilizar",
+               figura_="descarga")
     tablas = [("semanal_distrito", "Casos por semana y distrito"), ("demografia_anual", "Casos por edad y sexo"),
               ("dim_ubigeo", "Catálogo de distritos")]
     for columna, (archivo, etiqueta) in zip(st.columns(3), tablas):
@@ -91,7 +98,10 @@ def mostrar() -> None:
                           "Mapas y gráficos sin conexión a otros servidores",
                           "26 pruebas automáticas"])
     with ui.tarjeta("proceso"):
-        ui.seccion("Proceso de datos", "Del archivo original a las tablas del tablero, sin perder un caso",
+        ui.seccion("Proceso de datos",
+                   f"Las tres capas suman {n(v['filas_bronze'])} casos: no se pierde ninguno"
+                   if v["filas_bronze"] == v["filas_silver"] == v["casos_en_gold"]
+                   else "Las capas no suman lo mismo: conviene volver a procesar el archivo",
                    "Las tres capas suman lo mismo; si una regla de calidad falla, no se publica nada.", "capas")
         ui.flujo([("descarga", "Fuente", f"{v['bronze']['bytes'] / 1e6:,.0f} MB", "CSV del CDC-MINSA en datos abiertos."),
                   ("datos", "Bronze", f"{n(v['filas_bronze'])} filas", "El archivo original, intacto y con huella."),

@@ -90,7 +90,13 @@ def _canal(df: pd.DataFrame, pais: pd.DataFrame, f: ind.Filtros, desde: int, has
             nota += f" Sin {lista(fuera, 'ni')}, por {'epidémico' if len(fuera) == 1 else 'epidémicos'}."
         ui.seccion("Canal endémico", titulo, nota, "canal")
     else:
-        ui.seccion("Curva del año", f"Casos por semana en {f.ano}",
+        curva = ind.serie_semanal(df, f.ano, hasta, desde=desde)
+        if curva.sum():
+            titulo = (f"La semana {int(curva.idxmax())} fue la de más casos en {f.ano}: {n(curva.max())} de "
+                      f"{n(curva.sum())}")
+        else:
+            titulo = f"Sin casos entre las semanas {desde} y {hasta} de {f.ano}"
+        ui.seccion("Curva del año", titulo,
                    "No hay suficientes años previos para calcular el canal endémico con esta configuración."
                    if c is None else
                    "Con tan pocos casos en los años de referencia, el canal endémico no es informativo.", "canal")
@@ -165,7 +171,8 @@ def _ranking(df: pd.DataFrame, f: ind.Filtros, desde: int, hasta: int) -> None:
     nivel = f.nivel
     t = ind.tabla_geografica(df, f.ano, hasta, nivel, desde)
     if t.empty:
-        ui.seccion(f"Ranking de {NIVEL_PLURAL[nivel]}", "Sin casos para este filtro", figura_="ranking")
+        ui.seccion(f"Ranking de {NIVEL_PLURAL[nivel]}", f"Sin casos en {ui.ambito(f)} para este periodo de {f.ano}",
+                   figura_="ranking")
         return
     t["nombre"] = t["nombre"].map(nombre_propio)
     opciones = [*MEDIDAS, "Aumento"]
@@ -202,13 +209,24 @@ def _ranking(df: pd.DataFrame, f: ind.Filtros, desde: int, hasta: int) -> None:
         ui.figura(fig)
 
 
-def _formas(r: dict, f: ind.Filtros) -> None:
+def _formas(r: dict, f: ind.Filtros, previo: dict | None = None) -> None:
     if not r["casos"]:
-        ui.seccion("Formas clínicas", "Sin casos para este filtro", figura_="formas")
+        ui.seccion("Formas clínicas", f"Sin casos en {ui.ambito(f)} para este periodo de {f.ano}", figura_="formas")
         return
     serios = (r["con_alarma"] + r["graves"]) / r["casos"] * 100
-    ui.seccion("Formas clínicas", f"El {pct(serios)} de los casos tuvo signos de alarma o fue grave",
-               "Clasificación según el código CIE-10 notificado.", "formas")
+    titulo = (f"El {pct(serios)} de los casos tuvo signos de alarma o fue grave" if serios
+              else "Ningún caso tuvo signos de alarma ni fue grave")
+    if previo and previo["casos"]:
+        antes = (previo["con_alarma"] + previo["graves"]) / previo["casos"] * 100
+        if not antes and serios:
+            titulo += f"; en {f.ano - 1} no hubo ninguno"
+        elif abs(serios - antes) < 0.05:
+            titulo += f", igual que en {f.ano - 1}"
+        else:
+            titulo += f", {'más' if serios > antes else 'menos'} que en {f.ano - 1} ({pct(antes)})"
+    ui.seccion("Formas clínicas", titulo,
+               f"Clasificación según el código CIE-10 notificado. Se compara con las mismas semanas de {f.ano - 1}.",
+               "formas")
     ui.barra_partes([(nombre, r[clave], color) for (nombre, color), clave in
                      zip(config.FORMAS, ("sin_alarma", "con_alarma", "graves"))])
     if not f.solo_confirmados:
@@ -242,7 +260,7 @@ def _tabla(df: pd.DataFrame, f: ind.Filtros, desde: int, hasta: int) -> None:
         t = t[t["nombre"].str.contains(buscar, case=False, regex=False)]
 
     if not total:
-        titulo = "Sin casos para este filtro"
+        titulo = f"Sin casos en {ui.ambito(f)} para este periodo de {f.ano}"
     else:
         sube = t.dropna(subset=["variacion"]).sort_values("variacion", ascending=False)
         if buscar:
@@ -250,6 +268,8 @@ def _tabla(df: pd.DataFrame, f: ind.Filtros, desde: int, hasta: int) -> None:
         elif len(sube) and sube["variacion"].iloc[0] > 0:
             titulo = (f"{total} {NIVEL_PLURAL[nivel]} con casos; el mayor aumento es "
                       f"{sube['nombre'].iloc[0]} (+{sube['variacion'].iloc[0]:,.0f} %)")
+        elif not len(sube):
+            titulo = f"{total} {NIVEL_PLURAL[nivel]} con casos; sin datos de {f.ano - 1} para comparar"
         else:
             titulo = f"{total} {NIVEL_PLURAL[nivel]} con casos; ninguno aumenta respecto a {f.ano - 1}"
     ui.seccion(f"Detalle por {nivel}", titulo, f"Variación frente a las mismas semanas de {f.ano - 1}. "
@@ -340,6 +360,6 @@ def mostrar() -> None:
     with izquierda, ui.tarjeta("ranking"):
         _ranking(df, f, desde, hasta)
     with derecha, ui.tarjeta("formas"):
-        _formas(r, f)
+        _formas(r, f, ind.resumen(df, f.ano - 1, hasta, desde))
     with ui.tarjeta("detalle"):
         _tabla(df, f, desde, hasta)

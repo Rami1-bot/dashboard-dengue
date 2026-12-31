@@ -49,15 +49,16 @@ def mostrar() -> None:
         ui.seccion("Quiénes enferman", f"De cada 100 casos, {round(etapas.loc[mayor, 'casos'] / total * 100)} son "
                                        f"{grupo} y {round(mujeres)} son mujeres",
                    "Porcentaje de los casos en cada etapa de vida (según el MINSA) y por sexo.", "casos")
-        altos = [44, 56, 66, 72, 66]
+        altos, tipos = [84, 100, 114, 122, 114], ["nino", "adolescente", "joven", "adulto", "mayor"]
         ui.personajes([
             [{"nombre": e.split(" (")[0] + " · " + e.split("(")[1].rstrip(")"), "valor": pct(p_), "alto": alto,
-              "color": config.COLOR_TEMA["casos"] if e != mayor else "#0e3d7e", "destacado": e == mayor,
-              "tipo": "mayor" if e.startswith("Adulto mayor") else "neutro"}
-             for e, p_, alto in zip(t["etapa"], t["pct_total"], altos)],
-            [{"nombre": "Mujeres", "valor": pct(mujeres), "alto": 72, "tipo": "mujer", "color": config.CATEGORIA_1},
-             {"nombre": "Hombres", "valor": pct(100 - mujeres), "alto": 72, "tipo": "hombre",
-              "color": config.CATEGORIA_2}],
+              "color": "#0e7f8f" if e == mayor else config.COLOR_TEMA["territorio"], "destacado": e == mayor,
+              "tipo": tipo, "orden": i}
+             for i, (e, p_, alto, tipo) in enumerate(zip(t["etapa"], t["pct_total"], altos, tipos))],
+            [{"nombre": "Mujeres", "valor": pct(mujeres), "alto": 122, "tipo": "mujer", "color": config.CATEGORIA_1,
+              "orden": 1},
+             {"nombre": "Hombres", "valor": pct(100 - mujeres), "alto": 122, "tipo": "hombre",
+              "color": config.CATEGORIA_2, "orden": 2}],
         ])
 
     izquierda, derecha = st.columns([5, 6], gap="medium")
@@ -72,19 +73,22 @@ def mostrar() -> None:
             if f.solo_confirmados:
                 p = p[p["tipo_dx"] == "CONFIRMADO"]
             por_grupo = p.groupby("grupo_edad")["casos"].sum()
-            ui.seccion("Pirámide de casos", f"El grupo con más casos es el de {por_grupo.idxmax()} años"
-                       if len(por_grupo) else "Casos por edad y sexo",
+            ui.seccion("Pirámide de casos", f"El grupo con más casos es el de {por_grupo.idxmax()} años: "
+                                            f"{pct(por_grupo.max() / por_grupo.sum() * 100)} del total"
+                       if len(por_grupo) and por_grupo.sum() else f"Sin casos con edad válida en {f.ano}",
                        "Grupos quinquenales de edad. Mujeres a la izquierda, hombres a la derecha." + nota, "edad")
             with ui.controles("piramide"):
                 modo = st.segmented_control("Mostrar", ["Casos", "% del total"], default="Casos", key="perfil_modo")
             ui.figura(graficos.piramide(p, GRUPOS, porcentaje=modo == "% del total"))
         else:
-            ui.seccion("Edad y sexo", f"{n(total)} casos por etapa de vida", "Etapas de vida según el MINSA." + nota,
+            ui.seccion("Edad y sexo", f"{n(total)} casos de {f.ano} por etapa de vida; la mayoría, {grupo}",
+                       "Etapas de vida según el MINSA." + nota,
                        "edad")
             ui.figura(graficos.perfil(d[d["curso_vida"] != "Sin dato"], ORDEN))
     with derecha, ui.tarjeta("gravedad"):
         ui.seccion("Gravedad por etapa de vida", f"Mayor proporción de formas con alarma o graves: "
-                                                 f"{peor['etapa'].lower()}, {pct(peor['pct_alarma_grave'])}",
+                                                 f"{peor['etapa'].lower()}, {pct(peor['pct_alarma_grave'])}"
+                   if peor["pct_alarma_grave"] > 0 else "Ninguna etapa de vida registró formas con alarma o graves",
                    "Cada barra suma 100 %. Etapas de vida según el MINSA.", "formas")
         ui.figura(graficos.formas_por_etapa(t))
         ui.ver_datos(t[["etapa", "casos", "pct_total", "con_alarma", "graves", "pct_alarma_grave"]].round(1),
@@ -98,11 +102,14 @@ def mostrar() -> None:
         if len(del_ano) and int(del_ano["casos"].iloc[0]):
             numerador = del_ano["graves"].iloc[0] + (0 if solo_graves else del_ano["con_alarma"].iloc[0])
             p = numerador / del_ano["casos"].iloc[0] * 100
-            titulo = (f"En {f.ano}, el {pct(p, 2)} de los casos fue grave" if solo_graves
-                      else f"En {f.ano}, el {pct(p)} de los casos tuvo signos de alarma o fue grave")
+            if not numerador:
+                titulo = (f"En {f.ano} no se notificó ningún caso grave" if solo_graves
+                          else f"En {f.ano} ningún caso tuvo signos de alarma ni fue grave")
+            else:
+                titulo = (f"En {f.ano}, el {pct(p, 2)} de los casos fue grave" if solo_graves
+                          else f"En {f.ano}, el {pct(p)} de los casos tuvo signos de alarma o fue grave")
         else:
-            titulo = "Proporción de casos graves, por año" if solo_graves else \
-                "Proporción de casos con signos de alarma o graves, por año"
+            titulo = f"Sin casos en {f.ano} para calcular la proporción"
         ui.seccion("Gravedad en el tiempo", titulo,
                    f"{inicial_mayuscula(ui.ambito(f))}. La clasificación cambió con las normas de cada época; "
                    "conviene comparar con cautela los años más antiguos.", "tendencia")
