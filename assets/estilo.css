@@ -1,5 +1,5 @@
 /* Identidad azul: franja de cabecera, tarjetas blancas sobre fondo azul muy claro. */
-[data-testid="stMainBlockContainer"] { padding: 5.2rem 2rem 3rem; max-width: none; }
+[data-testid="stMainBlockContainer"] { padding: 0.7rem 2rem 3rem; max-width: none; }
 
 /* ---- Cabecera de página */
 .hero { background: linear-gradient(120deg, #0a1f44 0%, #123a7a 55%, #1d6fe0 130%); color: #ffffff;
@@ -122,22 +122,24 @@
 .flujo-desc { font-size: 0.82rem; color: #4a628a; line-height: 1.4; margin-top: 0.15rem; }
 .flujo-flecha { display: flex; align-items: center; color: #8fa6c9; font-size: 1.3rem; }
 
-/* ---- Navegación superior: botones dentro de una barra azul */
-[data-testid="stHeader"] { background: #f2f6fc; height: 4.5rem; }
-[data-testid="stToolbar"] { padding: 0 2rem; }
-[data-testid="stToolbar"] > div { width: 100%; gap: 0; }
-[data-testid="stToolbarActions"], [data-testid="stAppDeployButton"], [data-testid="stMainMenu"] { display: none; }
-[data-testid="stTopNav"] { flex: 1 1 auto; justify-content: center; gap: 0.25rem;
-                           background: linear-gradient(90deg, #0a1f44 0%, #123a7a 55%, #1d6fe0 120%);
-                           border-radius: 14px; padding: 6px 10px; box-shadow: 0 6px 18px rgba(10, 31, 68, 0.18);
-                           margin: 4px 0 0 0; }
-[data-testid="stTopNavLink"] { border-radius: 10px; padding: 0.38rem 0.95rem; transition: background 0.15s ease; }
-[data-testid="stTopNavLink"] p { color: #dbe9ff; font-weight: 600; font-size: 0.92rem; }
-[data-testid="stTopNavLink"]:hover { background: rgba(255, 255, 255, 0.14); }
-[data-testid="stTopNavLink"]:hover p { color: #ffffff; }
-[data-testid="stTopNavLink"][aria-current="page"] { background: #ffffff; box-shadow: 0 2px 8px rgba(10, 31, 68, 0.25); }
-[data-testid="stTopNavLink"][aria-current="page"] p { color: #0a1f44; font-weight: 700; }
-[data-testid="stTopNav"] .rc-overflow-item-rest p, [data-testid="stTopNav"] button { color: #dbe9ff; }
+/* ---- Navegación superior: barra azul dentro de la página, del mismo ancho que el contenido.
+        La cabecera propia de Streamlit queda vacía y transparente. */
+[data-testid="stHeader"] { background: transparent; height: 0; min-height: 0; overflow: visible; }
+[data-testid="stToolbarActions"], [data-testid="stAppDeployButton"], [data-testid="stMainMenu"],
+[data-testid="stTopNav"], [data-testid="stStatusWidget"] { display: none; }
+.st-key-navbar { background: linear-gradient(90deg, #0a1f44 0%, #123a7a 55%, #1d6fe0 120%); border-radius: 14px;
+                 padding: 8px 12px; box-shadow: 0 -1.2rem 0 0 #f2f6fc, 0 6px 18px rgba(10, 31, 68, 0.18);
+                 align-items: center; row-gap: 4px; }
+/* Queda fija arriba al desplazarse: lo fijo es su envoltorio, que es hijo directo del bloque principal */
+[data-testid="stLayoutWrapper"]:has(> .st-key-navbar) { position: sticky; top: 0.7rem; z-index: 50; }
+.st-key-navbar [data-testid="stPageLink"] a { border-radius: 10px; padding: 0.4rem 0.95rem; background: transparent;
+                                              transition: background 0.15s ease; }
+.st-key-navbar [data-testid="stPageLink"] a p { color: #dbe9ff; font-weight: 600; font-size: 0.92rem; white-space: nowrap; }
+.st-key-navbar [data-testid="stPageLink"] a:hover { background: rgba(255, 255, 255, 0.14); }
+.st-key-navbar [data-testid="stPageLink"] a:hover p { color: #ffffff; }
+.st-key-navbar [class*="st-key-nav_activa_"] [data-testid="stPageLink"] a { background: #ffffff;
+                                                                           box-shadow: 0 2px 8px rgba(10, 31, 68, 0.25); }
+.st-key-navbar [class*="st-key-nav_activa_"] [data-testid="stPageLink"] a p { color: #0a1f44; font-weight: 700; }
 
 /* ---- Barra lateral a dos tonos: azul marino y celeste */
 [data-testid="stSidebar"] { background: linear-gradient(180deg, #0a1f44 0%, #0d2a5c 55%, #15448f 100%);

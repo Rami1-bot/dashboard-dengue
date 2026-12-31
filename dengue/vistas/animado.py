@@ -32,7 +32,7 @@ def mostrar() -> None:
     extension = (semanal > 0).sum(axis=1)
     donde = f" en {ui.ambito(ambito)}" if f.cod_dep else ""
     ui.encabezado("Mapa animado",
-                  f"El pico de {f.ano}{donde} llegó en la *semana {pico}*: *{n(por_semana.max())} casos* en "
+                  f"El pico de {f.ano}{donde} llegó en la *semana {pico}*, con *{n(por_semana.max())} casos* en "
                   f"{int(extension[pico])} {territorios}.",
                   hechos=[f"Semana pico: SE {pico} con {n(por_semana.max())} casos",
                           f"Hasta {int(extension.max())} {territorios} con casos a la vez",
@@ -49,10 +49,10 @@ def mostrar() -> None:
             pelicula = (f"La mitad de los {n(por_semana.sum())} casos de {f.ano}{donde} ya se había notificado en la "
                         f"semana {mitad}")
         elif desde < pico < hasta:
-            pelicula = (f"{f.ano}{donde}: de {n(por_semana[desde])} casos en la semana {desde} al pico de "
-                        f"{n(por_semana.max())} en la {pico}, y {n(por_semana[hasta])} en la {hasta}")
+            pelicula = (f"En {f.ano}{donde}, los casos pasaron de {n(por_semana[desde])} en la semana {desde} a un "
+                        f"pico de {n(por_semana.max())} en la semana {pico}, y cerraron en {n(por_semana[hasta])}")
         else:
-            pelicula = f"{f.ano}{donde}: la semana {pico} fue la de más casos, con {n(por_semana.max())}"
+            pelicula = f"En {f.ano}{donde}, la semana {pico} fue la de más casos, con {n(por_semana.max())}"
         ui.seccion("Película del año", pelicula,
                    "«Reproducir» avanza una semana por cuadro; la barra permite ir a cualquier semana.", "pelicula")
         with ui.controles("animacion"):
@@ -91,7 +91,7 @@ def mostrar() -> None:
                 if k:
                     color = ("verde", "amarillo", "naranja", "rojo")[i]
                     quien = (f"1 {territorios[:-1]} estaba" if k == 1 else f"{k} {territorios} estaban")
-                    lectura = f"En la semana pico ({pico}), {quien} en {color}: {etiquetas_sem[i]} casos"
+                    lectura = f"En la semana pico (semana {pico}), {quien} en {color}, con {etiquetas_sem[i]} casos"
                     break
             ui.seccion("Cómo leerlo", lectura, "El color indica cuántos casos hubo en la semana.", "lectura")
             st.markdown(

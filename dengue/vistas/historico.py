@@ -43,18 +43,18 @@ def mostrar() -> None:
         mayor = anual.loc[anual["casos"].idxmax()]
         del_ano = int(anual.loc[anual["ano"] == f.ano, "casos"].sum())
         puesto = int((anual["casos"] > del_ano).sum()) + 1
-        titular = (f"*{int(mayor['ano'])}* es el año con más {frase} entre {rango[0]} y {rango[1]}: "
+        titular = (f"*{int(mayor['ano'])}* es el año con más {frase} entre {rango[0]} y {rango[1]}, con "
                    f"*{n(mayor['casos'])}*.")
         if del_ano and int(mayor["ano"]) != f.ano:
-            titular += f" {f.ano} ocupa el puesto {puesto} de {len(anual)}, con {n(del_ano)}."
+            titular += f" El año *{f.ano}* ocupa el puesto {puesto} de {len(anual)}, con {n(del_ano)} {frase}."
         cambios_h = anual.sort_values("ano").assign(var=lambda x: x["casos"].pct_change() * 100)
         v_h = cambios_h.loc[cambios_h["ano"] == f.ano, "var"]
         hechos = [f"Año con más {frase}: {int(mayor['ano'])}, con {n(mayor['casos'])}",
-                  f"{f.ano}: puesto {puesto} de {len(anual)} años",
+                  f"El año {f.ano} ocupa el puesto {puesto} de {len(anual)}",
                   f"{n(anual['casos'].sum())} {frase} entre {rango[0]} y {rango[1]}",
                   f"{pct(df.loc[df['semana'] <= 26, 'casos'].sum() / df['casos'].sum() * 100, 0)} en la primera mitad del año"]
         if len(v_h) and v_h.notna().iloc[0] and abs(v_h.iloc[0]) != float("inf"):
-            hechos.append(f"{f.ano}: {'▲' if v_h.iloc[0] > 0 else '▼'} {abs(v_h.iloc[0]):,.0f} % frente a {f.ano - 1}")
+            hechos.append(f"{'▲' if v_h.iloc[0] > 0 else '▼'} {abs(v_h.iloc[0]):,.0f} % en {f.ano} frente a {f.ano - 1}")
         ui.encabezado("Histórico", titular, hechos=hechos)
 
     with ui.tarjeta("controles_hist"):
@@ -76,8 +76,8 @@ def mostrar() -> None:
     with ui.tarjeta("serie"):
         serie = df.groupby(["fecha_semana", "ano", "semana"], as_index=False)["casos"].sum()
         tope = serie.loc[serie["casos"].idxmax()]
-        ui.seccion("Serie completa", f"La semana con más {frase} fue la {int(tope['semana'])} de {int(tope['ano'])}: "
-                                     f"{n(tope['casos'])}",
+        ui.seccion("Serie completa", f"La semana con más {frase} fue la semana {int(tope['semana'])} de "
+                                     f"{int(tope['ano'])}, con {n(tope['casos'])}",
                    f"{frase.capitalize()} por semana, {rango[0]} a {rango[1]}. Resaltado, {f.ano}.", "tendencia")
         ui.figura(graficos.serie_historica(serie, f.ano, color))
 
@@ -114,13 +114,13 @@ def mostrar() -> None:
         del_ano_var = cambios.loc[cambios["ano"] == f.ano, "var"]
         if len(del_ano_var) and del_ano_var.notna().iloc[0] and abs(del_ano_var.iloc[0]) != float("inf"):
             v = float(del_ano_var.iloc[0])
-            titulo = f"{f.ano}: {abs(v):,.0f} % {'más' if v > 0 else 'menos'} {frase} que el año anterior"
+            titulo = f"En {f.ano} hubo {abs(v):,.0f} % {'más' if v > 0 else 'menos'} {frase} que en {f.ano - 1}"
         else:
             validos = cambios[cambios["var"].notna() & (cambios["var"].abs() != float("inf"))]
             if len(validos):
                 salto = validos.loc[validos["var"].idxmax()]
-                titulo = (f"Sin año previo para comparar {f.ano}; el mayor salto fue en {int(salto['ano'])}: "
-                          f"+{salto['var']:,.0f} %")
+                titulo = (f"Sin año previo para comparar {f.ano}; el mayor salto fue en {int(salto['ano'])}, "
+                          f"con +{salto['var']:,.0f} %")
             else:
                 titulo = f"Sin años consecutivos con {frase} para comparar"
         ui.seccion("Variación interanual", titulo, "En rojo, los años en que subieron; en azul, los que bajaron.",

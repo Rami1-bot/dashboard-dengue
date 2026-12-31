@@ -60,7 +60,7 @@ def _metodo() -> None:
 def _limites() -> None:
     vl = datos.validacion()
     ui.seccion("Límites", f"{n(vl['localidad_sin_dato'])} casos sin localidad y {n(vl['edades_sin_dato_o_imposibles'])} "
-                          f"con edad imposible, entre {n(vl['filas_bronze'])}",
+                          f"con edad imposible, de un total de {n(vl['filas_bronze'])}",
                "Qué no dicen estos datos.", "limites")
     tasas = ("" if datos.poblacion() is not None else
              "- **No hay tasas de incidencia.** Los mapas muestran casos, que dependen del tamaño de la población. "

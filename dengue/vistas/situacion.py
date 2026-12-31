@@ -92,8 +92,8 @@ def _canal(df: pd.DataFrame, pais: pd.DataFrame, f: ind.Filtros, desde: int, has
     else:
         curva = ind.serie_semanal(df, f.ano, hasta, desde=desde)
         if curva.sum():
-            titulo = (f"La semana {int(curva.idxmax())} fue la de más casos en {f.ano}: {n(curva.max())} de "
-                      f"{n(curva.sum())}")
+            titulo = (f"La semana {int(curva.idxmax())} fue la de más casos en {f.ano}, con {n(curva.max())} de "
+                      f"los {n(curva.sum())}")
         else:
             titulo = f"Sin casos entre las semanas {desde} y {hasta} de {f.ano}"
         ui.seccion("Curva del año", titulo,

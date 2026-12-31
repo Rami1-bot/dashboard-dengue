@@ -23,14 +23,17 @@ if not datos.hay_datos():
     st.navigation([PAGINA_ACTUALIZAR], position="hidden").run()
     st.stop()
 
-navegacion = st.navigation([
+PAGINAS = [
     st.Page(situacion.mostrar, title="Situación", url_path="situacion", default=True),
     st.Page(animado.mostrar, title="Mapa animado", url_path="mapa-animado"),
     st.Page(historico.mostrar, title="Histórico", url_path="historico"),
     st.Page(perfil.mostrar, title="Perfil de los casos", url_path="perfil"),
     PAGINA_ACTUALIZAR,
     st.Page(metodo.mostrar, title="Datos y método", url_path="datos"),
-], position="top")
+]
+# La navegación propia de Streamlit se oculta: la barra se dibuja dentro de la página (ver más abajo),
+# así mide siempre lo mismo que el contenido, en cualquier navegador y servidor.
+navegacion = st.navigation(PAGINAS, position="hidden")
 
 semanal = datos.semanal()
 anos = sorted(semanal["ano"].unique().tolist(), reverse=True)
@@ -101,4 +104,10 @@ with st.sidebar:
 st.session_state["filtros"] = Filtros(ano=int(ano), cod_dep=cod_dep, cod_prov=nombre_prov.get(prov),
                                       solo_confirmados=dx == DIAGNOSTICOS[1],
                                       semana_ini=int(semanas[0]), semana_fin=int(semanas[1]))
+with st.container(key="navbar", horizontal=True, horizontal_alignment="center", gap="small"):
+    for i, pagina in enumerate(PAGINAS):
+        activa = pagina.url_path == navegacion.url_path
+        with st.container(key=f"nav_{'activa' if activa else 'otra'}_{i}", width="content"):
+            st.page_link(pagina, label=pagina.title)
+
 navegacion.run()

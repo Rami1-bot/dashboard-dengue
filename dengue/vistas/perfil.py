@@ -73,7 +73,7 @@ def mostrar() -> None:
             if f.solo_confirmados:
                 p = p[p["tipo_dx"] == "CONFIRMADO"]
             por_grupo = p.groupby("grupo_edad")["casos"].sum()
-            ui.seccion("Pirámide de casos", f"El grupo con más casos es el de {por_grupo.idxmax()} años: "
+            ui.seccion("Pirámide de casos", f"El grupo con más casos es el de {por_grupo.idxmax()} años, con el "
                                             f"{pct(por_grupo.max() / por_grupo.sum() * 100)} del total"
                        if len(por_grupo) and por_grupo.sum() else f"Sin casos con edad válida en {f.ano}",
                        "Grupos quinquenales de edad. Mujeres a la izquierda, hombres a la derecha." + nota, "edad")
