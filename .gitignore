@@ -1,35 +1,26 @@
 # Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
-env/
-venv/
-ENV/
 .venv/
+venv/
+env/
+.pytest_cache/
 
-# Streamlit
-.streamlit/
-*.log
+# Streamlit: la configuración del tema sí se versiona; los secretos no
+.streamlit/secrets.toml
 
-# Datos
-# Los datos necesarios para el dashboard SÍ se suben
-# data/raw/*.parquet
-# data/raw/*.gpkg
-# data/processed/
-# *.csv
+# Secretos
+.env
 
-# IDE
+# Datos que no van al repositorio
+# El CSV original supera el límite de GitHub (100 MB); se descarga de la fuente.
+data/bronze/*.csv
+data/bronze/_entrante/
+# silver se regenera con etl/pipeline.py y el tablero no lo necesita
+data/silver/
+
+# Editor y sistema
 .vscode/
 .idea/
-*.swp
-*.swo
-
-# OS
 .DS_Store
 Thumbs.db
-
-# Secrets
-.streamlit/secrets.toml
-.envdata/raw/DISTRITO.gpkg

@@ -1,0 +1,91 @@
+{
+  "filas_bronze": 1065274,
+  "filas_silver": 1065274,
+  "casos_en_gold": 1065274,
+  "primer_ano": 2000,
+  "ultimo_ano": 2025,
+  "ultima_semana": 53,
+  "ultima_fecha_semana": "2025-12-28",
+  "comparacion_con_cdc": [
+    {
+      "periodo": "2020",
+      "oficial_cdc": 47932,
+      "este_proceso": 47932,
+      "diferencia": 0
+    },
+    {
+      "periodo": "2021",
+      "oficial_cdc": 44791,
+      "este_proceso": 44791,
+      "diferencia": 0
+    },
+    {
+      "periodo": "2022",
+      "oficial_cdc": 63217,
+      "este_proceso": 63217,
+      "diferencia": 0
+    },
+    {
+      "periodo": "2023",
+      "oficial_cdc": 256641,
+      "este_proceso": 256641,
+      "diferencia": 0
+    },
+    {
+      "periodo": "2024",
+      "oficial_cdc": 271531,
+      "este_proceso": 271531,
+      "diferencia": 0
+    },
+    {
+      "periodo": "2025 hasta la SE 33",
+      "oficial_cdc": 30587,
+      "este_proceso": 30587,
+      "diferencia": 0
+    }
+  ],
+  "coincide_con_cdc": true,
+  "edades_sin_dato_o_imposibles": 12,
+  "localidad_sin_dato": 123635,
+  "semanas_fuera_de_calendario": {
+    "2009": 53
+  },
+  "casos_por_ano": {
+    "2000": 5557,
+    "2001": 23526,
+    "2002": 8086,
+    "2003": 3349,
+    "2004": 9547,
+    "2005": 5640,
+    "2006": 4022,
+    "2007": 6344,
+    "2008": 12824,
+    "2009": 13407,
+    "2010": 16842,
+    "2011": 28084,
+    "2012": 28505,
+    "2013": 13091,
+    "2014": 17234,
+    "2015": 35816,
+    "2016": 25160,
+    "2017": 68290,
+    "2018": 4698,
+    "2019": 15287,
+    "2020": 47932,
+    "2021": 44791,
+    "2022": 63217,
+    "2023": 256641,
+    "2024": 271531,
+    "2025": 35853
+  },
+  "bronze": {
+    "archivo": "datos_abiertos_vigilancia_dengue_2000_2025_0.csv",
+    "sha256": "7865e8b2f5a7aef1e8dce159444891f2c2e59b311d574f28c55aaca5a9abb8ba",
+    "bytes": 117866478,
+    "fuente": "https://www.datosabiertos.gob.pe/dataset/vigilancia-epidemiológica-de-dengue",
+    "licencia": "Open Data Commons Attribution License",
+    "procesado_el": "2026-12-30T21:56:50-05:00",
+    "filas": 1065274,
+    "lineas_de_datos": 1065274
+  }
+}

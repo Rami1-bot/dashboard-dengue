@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest
+# Solo para regenerar los límites con etl/geo.py:
+geopandas

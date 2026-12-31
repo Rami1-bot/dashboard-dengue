@@ -1,0 +1,39 @@
+# Descarga el CSV de la fuente una vez por semana, lo valida y, si cambió, publica las tablas.
+# También se puede lanzar a mano desde la pestaña Actions («Run workflow»).
+#
+# Requisito: en Settings > Actions > General > Workflow permissions, elegir «Read and write permissions».
+# Nota: el portal de datos abiertos puede rechazar conexiones desde fuera del Perú. Si este trabajo
+# falla en la descarga, la actualización se hace desde el tablero o con `python etl/actualizar.py`.
+name: Actualizar datos
+
+on:
+  schedule:
+    - cron: "0 11 * * 2"        # martes 06:00 de Lima
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Descargar, validar y generar tablas
+        run: python etl/actualizar.py
+      - name: Publicar si hubo cambios
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/gold data/bronze/manifiesto.json data/bronze/historial.json
+          if git diff --cached --quiet; then
+            echo "Sin cambios en los datos."
+          else
+            git commit -m "Datos: actualización automática desde la fuente"
+            git push
+          fi
